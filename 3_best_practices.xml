@@ -1,0 +1,54 @@
+<best_practices>
+  <project_structure>
+    - Follow **package-by-feature/module** and then **package-by-layer** organization.
+    - Maintain separate packages for `api`, `core`, `config`, `jobs`, etc., within each feature module.
+    - Keep shared code (e.g., base exceptions, utils) in a `shared` package.
+  </project_structure>
+
+  <java_guidelines>
+    - Use Java 17 features like records, text blocks, and pattern matching where it improves clarity.
+    - Adhere to standard Java naming conventions for classes, methods, and variables.
+    - Use `public` access modifier only for code that must be exposed outside the module, otherwise prefer package-private or private.
+  </java_guidelines>
+
+  <logging>
+    - Use SLF4J for all application logging; never use `System.out.println()`.
+    - Ensure no sensitive data (credentials, PII) is ever logged.
+    - Guard `DEBUG` and `TRACE` level log statements with `if (logger.isDebugEnabled())` or use lambda expressions to avoid performance overhead.
+  </logging>
+
+  <spring_boot>
+    - **Dependency Injection**: Always use constructor injection with `final` fields for mandatory dependencies.
+    - **Component Visibility**: Prefer package-private visibility for Spring components (`@Service`, `@Controller`, `@Configuration`) unless `public` is required.
+    - **Configuration**: Use `@ConfigurationProperties` classes to bind and validate application properties. Prefer environment variables over profiles for environment-specific configuration.
+    - **Transactions**: Define explicit transaction boundaries at the service layer with `@Transactional`. Use `(readOnly = true)` for query methods.
+    - **API Layer**: Never expose JPA entities in controllers. Use dedicated request/response DTOs (records). Apply Jakarta Validation annotations on request DTOs.
+    - **Business Logic**: Use Command Objects (e.g., `CreateProductCmd`) to encapsulate data for business operations in services.
+    - **Exception Handling**: Centralize exception handling in a `@RestControllerAdvice` class to provide consistent error responses.
+    - **Actuator**: Expose only essential, non-sensitive actuator endpoints (`/health`, `/info`). Secure all other endpoints.
+    - **Internationalization**: Externalize all user-facing text into `ResourceBundle` files.
+  </spring_boot>
+
+  <spring_data_jpa>
+    - Disable Open Session in View by setting `spring.jpa.open-in-view=false`.
+    - Prefer custom `@Query` annotations with JPQL over long, derived query method names.
+    - Proactively solve N+1 issues by using `JOIN FETCH` in JPQL queries to load required associations.
+  </spring_data_jpa>
+
+ <database_management>
+    - Use **Liquibase** for all database schema migrations.
+    - Place migration scripts in `src/test/resources/db/changelog`.
+    - Set `spring.jpa.hibernate.ddl-auto=validate` to ensure entity mappings match the database schema.
+</database_management>
+
+  <testing>
+    - Write both **Unit Tests** (for isolated components) and **Integration Tests** (for component interactions).
+    - Use descriptive test names (e.g., `should_return_product_when_code_exists`).
+    - Structure tests using the **Given-When-Then** pattern.
+    - Use **AssertJ** for fluent and readable assertions.
+    - Use **Testcontainers** for all integration tests to ensure they run against real services.
+    - Configure a `BaseIT` class for common integration test setup (Testcontainers, random port).
+    - Aim for a minimum of **80% code coverage**, but prioritize meaningful tests over metrics.
+    - For a streamlined development workflow, create a **standalone test application** using Testcontainers to manage all infrastructure dependencies. See the `5_test_environment.xml` guide for a detailed implementation pattern.
+  </testing>
+</best_practices>

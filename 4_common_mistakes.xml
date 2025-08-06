@@ -1,0 +1,42 @@
+<common_mistakes_to_avoid>
+  <project_structure_mistakes>
+    - Using a purely technical package structure (e.g., `com.mycompany.controllers`, `com.mycompany.services`) which scales poorly.
+    - Placing unrelated feature code in the same module.
+    - Lack of a clear boundary between API DTOs and core domain entities.
+  </project_structure_mistakes>
+
+  <spring_boot_mistakes>
+    - **Using Field/Setter Injection**: This makes classes harder to test and allows for circular dependencies. Always use constructor injection.
+    - **Making all components public**: This breaks encapsulation between modules. Default to package-private visibility.
+    - **Scattering `@Value` annotations**: This makes configuration hard to manage. Centralize properties in `@ConfigurationProperties` classes.
+    - **Exposing JPA Entities in APIs**: This creates a tight coupling between your database schema and your public API, and can lead to data leakage or lazy loading issues.
+    - **No clear transaction management**: Forgetting `@Transactional` on service methods, leading to inconsistent data states.
+    - **Hardcoding user-facing text**: Embedding labels and messages in code, making internationalization impossible.
+    - **Insecure Actuator**: Exposing all actuator endpoints without security, which can leak sensitive application information.
+  </spring_boot_mistakes>
+
+  <jpa_mistakes>
+    - **Leaving `spring.jpa.open-in-view=true`**: This can hide N+1 query problems and lead to performance issues by keeping database connections open for too long.
+    - **Using long derived query names**: Creates unreadable and inflexible repository methods. Prefer `@Query` with JPQL.
+    - **Ignoring the N+1 Select problem**: Fetching entities and then lazily loading their associations in a loop, resulting in many unnecessary database queries.
+  </jpa_mistakes>
+
+  <database_mistakes>
+    - **Using `ddl-auto=create` or `update` in production/staging**: This is dangerous and can lead to data loss. Schema changes must be managed explicitly with Liquibase.
+    - **Not using a migration tool**: Making manual changes to the database schema, leading to inconsistencies between environments.
+  </database_mistakes>
+
+  <testing_mistakes>
+    - **Not writing integration tests**: Relying only on unit tests with mocks, which doesn't verify that components work together correctly.
+    - **Using in-memory databases (like H2) for integration tests**: This can hide subtle differences and bugs that only appear when using a real database like PostgreSQL. Always use Testcontainers.
+    - **Tests that depend on execution order**: This leads to brittle and unreliable test suites.
+    - **Not using AssertJ**: Writing assertions with basic JUnit `assertEquals`, which is less readable and provides less helpful error messages.
+    - **Mocking everything**: Over-mocking in unit tests can lead to tests that are tightly coupled to the implementation and provide little value.
+  </testing_mistakes>
+
+  <logging_mistakes>
+    - **Using `System.out.println()`**: This is not a managed logging framework and cannot be configured in production.
+    - **Logging sensitive information**: Accidentally logging user passwords, API keys, or personal data.
+    - **Concatenating strings in log calls**: `logger.debug("User: " + user.getName())` creates the string even if DEBUG is disabled. Use parameterized logging: `logger.debug("User: {}", user::getName)`.
+  </logging_mistakes>
+</common_mistakes_to_avoid>

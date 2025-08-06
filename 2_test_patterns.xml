@@ -1,0 +1,159 @@
+<test_patterns>
+  <project_structure>
+    <description>Standard package-by-feature, then package-by-layer structure.</description>
+    <pattern>
+      <name>Module Structure Example</name>
+      <example>
+        ```
+        com/mycompany/projectname/
+        ├── config/
+        ├── shared/
+        ├── module1/
+        │   ├── api/
+        │   │   ├── controllers/
+        │   │   └── dtos/
+        │   ├── core/
+        │   │   ├── entities/
+        │   │   ├── mappers/
+        │   │   ├── repositories/
+        │   │   └── services/
+        │   ├── eventhandlers/
+        ```
+      </example>
+    </pattern>
+  </project_structure>
+
+  <spring_boot_patterns>
+    <pattern>
+      <name>Constructor Injection</name>
+      <description>Use final fields and a single constructor for mandatory dependencies.</description>
+      <example>
+        ```java
+        import org.springframework.stereotype.Service;
+
+        @Service
+        class ProductService {
+
+            private final ProductRepository productRepository;
+            private final ProductMapper productMapper;
+
+            // No @Autowired needed with a single constructor
+            ProductService(ProductRepository productRepository, ProductMapper productMapper) {
+                this.productRepository = productRepository;
+                this.productMapper = productMapper;
+            }
+
+            // ... service methods
+        }
+        ```
+      </example>
+    </pattern>
+    <pattern>
+      <name>Typed Configuration Properties</name>
+      <description>Bind properties to a validated record or class.</description>
+      <example>
+        ```java
+        import org.springframework.boot.context.properties.ConfigurationProperties;
+        import jakarta.validation.constraints.NotEmpty;
+
+        @ConfigurationProperties(prefix = "app.notifications")
+        public record NotificationProperties(@NotEmpty String emailFrom, @NotEmpty String smsFrom) {
+        }
+        ```
+      </example>
+    </pattern>
+    <pattern>
+      <name>Centralized Exception Handling</name>
+      <description>Use @RestControllerAdvice to handle exceptions globally.</description>
+      <example>
+        ```java
+        import org.springframework.http.ResponseEntity;
+        import org.springframework.web.bind.annotation.ExceptionHandler;
+        import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+        @RestControllerAdvice
+        class GlobalExceptionHandler {
+
+            @ExceptionHandler(ProductNotFoundException.class)
+            ResponseEntity<ErrorResponse> handleProductNotFound(ProductNotFoundException ex) {
+                var errorResponse = new ErrorResponse("PRODUCT_NOT_FOUND", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+            }
+        }
+        ```
+      </example>
+    </pattern>
+  </spring_boot_patterns>
+
+  <jpa_patterns>
+    <pattern>
+      <name>Custom Query with Join Fetch</name>
+      <description>Avoid N+1 problems by fetching related entities in a single query.</description>
+      <example>
+        ```java
+        import org.springframework.data.jpa.repository.Query;
+        import org.springframework.data.repository.ListCrudRepository;
+
+        interface OrderRepository extends ListCrudRepository<Order, Long> {
+
+            @Query("""
+                SELECT o FROM Order o
+                JOIN FETCH o.customer
+                JOIN FETCH o.orderItems
+                WHERE o.id = :orderId
+            """)
+            Optional<Order> findOrderDetailsById(Long orderId);
+        }
+        ```
+      </example>
+    </pattern>
+  </jpa_patterns>
+
+  <testing_patterns>
+    <pattern>
+      <name>Base Integration Test Class (BaseIT)</name>
+      <description>A base class to configure Testcontainers and Spring Boot for integration tests.</description>
+      <example>
+        ```java
+        import org.springframework.boot.test.context.SpringBootTest;
+        import org.springframework.context.annotation.Import;
+        import org.springframework.test.context.ActiveProfiles;
+
+        @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+        @ActiveProfiles("test")
+        @Import(TestcontainersConfiguration.class)
+        public abstract class BaseIT {
+            // Common test setup, e.g., @Autowired MockMvc
+        }
+        ```
+      </example>
+    </pattern>
+    <pattern>
+      <name>Given-When-Then Test Structure</name>
+      <description>Clear and readable test method structure.</description>
+      <example>
+        ```java
+        import org.junit.jupiter.api.Test;
+        import static org.assertj.core.api.Assertions.assertThat;
+
+        class MyServiceTest {
+            @Test
+            void shouldReturnProduct_whenProductExists() {
+                // Given
+                var product = new Product("P100", "Test Product");
+                var productService = new ProductService(/* mocks */);
+                // ... setup mock behavior
+
+                // When
+                Optional<Product> result = productService.findByCode("P100");
+
+                // Then
+                assertThat(result).isPresent();
+                assertThat(result.get().code()).isEqualTo("P100");
+            }
+        }
+        ```
+      </example>
+    </pattern>
+  </testing_patterns>
+</test_patterns>

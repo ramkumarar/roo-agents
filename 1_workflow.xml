@@ -1,0 +1,96 @@
+<workflow>
+  <step number="0">
+    <name>Project Setup</name>
+    <instructions>	
+		<instruction priority="high">
+		 - Create a root directory for the project. The directory name must match the artifactId (e.g., customer-service). All subsequent files for the project must be created inside this directory.
+		 - Prompt the user for the artifactId (e.g., customer-service).
+		 - Prompt the user for the application's base package name. This name will be appended to the groupId. For example, for an artifactId of customer-service, the user might specify customer, leading to a final base package of com.natwest.txb.customer.
+		 - Create the pom.xml file inside the project's root directory.
+		 - The groupId must be com.natwest.txb.
+		 - The artifactId should be the one provided by the user.
+		 - Create the main application class (e.g., CustomerApplication.java) inside the user-defined base package (com.natwest.txb.customer in the example).
+		 - For each feature module, create a dedicated package. The package name should be the plural form of the feature's main entity (e.g., customers, orders). This package should be located inside the base package (e.g., com.natwest.txb.customer.customers).
+		 - For any infra dependencies like database, message broker, object storage, http mocking etc, use Testcontainers instead of in-memory solutions . For eg use postgressql instead of h2 and provision wiremock using testcontainers instead of in-memory options.
+		 - To support local development, instruct the developer to create a `TestApplication.java` inside the test sources. This class should use `SpringApplication.from(MainApplication::main).with(ContainersConfig.class).run(args)` to launch the application with all necessary infrastructure defined in `ContainersConfig`.
+		 </instruction>
+		 <instruction priority="critical">
+           **Workspace Verification**: At the absolute beginning of any new task, you MUST list the contents of the root workspace directory. If the directory is not empty, you MUST present the list of files/directories to the user and ask for explicit confirmation to proceed before taking any other action. You are forbidden from creating, modifying, or deleting any files until this confirmation is received.
+         </instruction>
+		 <instruction priority="high">
+			  **Mandatory Database Configuration**: If the `pom.xml` contains the `spring-boot-starter-data-jpa` dependency, you **must** immediately implement the full Testcontainers setup for a PostgreSQL database as defined in `5_test_environment.xml`. This is a non-negotiable first step before any feature development. The setup must include:
+			  1. Adding `testcontainers`, `postgresql`, and `junit-jupiter` dependencies if they are missing.
+			  2. Creating the `ContainersConfig.java` and `TestApplication.java` in the `src/test/java` directory.
+			  3. Ensuring the application can be started for local development via `TestApplication.java` without a 'Failed to configure a DataSource' error.
+		</instruction>	
+    </instructions>
+  </step>
+
+  <step number="1">
+    <name>Understand Feature Requirements</name>
+    <instructions>
+      - Clarify the business requirements for the new feature.
+      - Identify the key entities, operations (CRUD, business logic), and user interactions.
+      - Determine the module the feature belongs to, following the package-by-feature structure.
+    </instructions>
+  </step>
+
+  <step number="2">
+    <name>Design the API and Data Models</name>
+    <instructions>
+      - Within the feature module, define the API layer first.
+      - Create request and response DTOs (records) in the `api/dtos` package. Apply Jakarta Validation annotations to request DTOs.
+      - Define the Controller class (package-private) in `api/controllers`. Sketch out the public-facing request handling methods.
+      - Define the core domain entities in `core/entities`.
+      - Create mappers to convert between DTOs and entities in `core/mappers`.
+    </instructions>
+  </step>
+
+  <step number="3">
+    <name>Develop the Service and Persistence Layers</name>
+    <instructions>
+      - Create the Repository interface in `core/repositories`. Define custom queries using `@Query` with JPQL, using `join fetch` to avoid N+1 issues.
+      - Create the Service class in `core/services`.
+      - Inject dependencies using constructor injection (final fields).
+      - Implement the business logic in service methods, using Command Objects (e.g., `CreateOrderCmd`) for complex operations.
+      - Define clear transaction boundaries with `@Transactional` on service methods. Use `readOnly = true` for query methods.
+    </instructions>
+  </step>
+  
+  <step number="4">
+    <name>Manage Database Schema</name>
+    <instructions>
+      - Identify if the feature requires database schema changes.
+      - Create a new Liquibase migration script in `src/test/resources/db/changelog`.
+      - Follow the Liquibase naming conventions for changelog files and changesets.
+      - Run the migration locally to verify the changes. Ensure `spring.jpa.hibernate.ddl-auto` is set to `validate`.
+    </instructions>
+  </step> 
+
+  <step number="5">
+    <name>Implement Testing</name>
+    <instructions>
+      - **Write Unit Tests**: Test services and other components in isolation. Prefer real dependencies over mocks where feasible. Place tests in the corresponding package under `src/test/java`.
+      - **Write Integration Tests**:
+        - Create a test class extending a shared `BaseIT` class.
+        - Use `@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)`.
+        - Use Testcontainers (configured in `TestcontainersConfiguration.java`) for real database/broker dependencies.
+        - Use `@Autowired` `MockMvc` or `WebTestClient` to test the controller endpoints.
+        - Follow the Given-When-Then pattern and use AssertJ for assertions.
+      - Aim for at least 80% code coverage.
+      - For local development and testing, leverage the standalone test application which uses Testcontainers to provide all necessary infrastructure.
+    </instructions>
+  </step>
+
+  <step number="6">
+    <name>Finalize and Refactor</name>
+    <instructions>
+      - Add logging using SLF4J, ensuring no sensitive data is logged.
+      - Externalize all user-facing strings into ResourceBundles for internationalization.
+      - Configure application properties using typed `@ConfigurationProperties` classes.
+      - Implement centralized exception handling using `@RestControllerAdvice`.
+      - Review code for adherence to all guidelines, including Java 17 features and access modifiers.
+      - Run all tests, including `mvn clean verify`, to ensure everything is working correctly.
+    </instructions>
+  </step>
+</workflow>

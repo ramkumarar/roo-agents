@@ -1,0 +1,285 @@
+<test_environment_and_tools>
+  <development_stack>
+    <language>Java 17</language>
+    <framework>Spring Boot 3.x</framework>
+    <build_tool>Maven</build_tool>
+  </development_stack>
+
+  <database_management>
+    <tool>Liquibase</tool>
+    <location>
+          Migration scripts are located in `src/test/resources/db/changelog`.
+          The structure is organized by release versions (e.g., `v1.0.0`) and then by type (DDL/DML).
+          The master changelog (`db.changelog-master.xml`) includes the versioned directories.
+          Changesets should contain raw SQL within `<sql>` tags.
+    </location>
+    <validation>JPA schema validation is enabled via `spring.jpa.hibernate.ddl-auto=validate`.</validation>
+  </database_management>
+
+  <testing_framework>
+    <description>A multi-layered testing strategy to ensure code quality and correctness.</description>
+    <components>
+      - **JUnit 5**: The core framework for writing tests.
+      - **AssertJ**: The standard library for writing fluent and descriptive assertions.
+      - **Mockito**: For creating mocks and spies in unit tests.
+      - **Testcontainers**: For running integration tests against real dependencies (PostgreSQL, Kafka, etc.) in Docker containers.
+      - **Spring Boot Test**: For loading application context and running integration tests.
+    </components>
+  </testing_framework>
+
+  <key_testing_classes>
+    <TestcontainersConfiguration>
+      <description>A `@TestConfiguration` class responsible for defining and starting all Testcontainers as singleton beans. This class is imported into `BaseIT`.</description>
+    </TestcontainersConfiguration>
+    <BaseIT>
+      <description>An abstract base class that all integration tests should extend. It sets up the Spring Boot test environment with a random port and imports the `TestcontainersConfiguration`.</description>
+    </BaseIT>
+  </key_testing_classes>
+
+  <key_configuration_files>
+    <pom_xml_or_build_gradle>
+      <description>Defines all project dependencies, including Spring Boot starters, testing libraries, and build plugins.</description>
+    </pom_xml_or_build_gradle>
+    <application_properties>
+      <description>Main application configuration. Test-specific properties can be placed in `src/test/resources/application-test.properties`.</description>
+    </application_properties>
+    <liquibase_changelog>
+      <description>
+          XML files in `src/test/resources/db/changelog` that define the database schema evolution.
+          The master file is `db.changelog-master.xml`.
+          The changelogs are organized in `releases/{version}/{ddl|dml}` directories.
+          Individual changes are defined in XML files with embedded SQL.
+      </description>
+    </liquibase_changelog>
+  </key_configuration_files>
+
+  <core_principles>
+    <separation_of_concerns>
+      <description>Strict separation between web (DTOs), service (business logic), and persistence (entities) layers.</description>
+    </separation_of_concerns>
+    <configuration_as_code>
+      <description>Using `@ConfigurationProperties` classes to manage application configuration in a type-safe manner.</description>
+    </configuration_as_code>
+    <production_like_testing>
+      <description>Integration tests must run against the same services as production (e.g., PostgreSQL, not H2) via Testcontainers.</description>
+    </production_like_testing>
+  </core_principles>
+  <standalone_test_application>
+    <description>
+      To facilitate standalone application launches with all necessary infrastructure, a dedicated test Spring Boot application can be created under `src/test/java`. This application uses Testcontainers to provision and configure all required backing services like databases, message brokers, and object storage. This approach allows developers to run the entire application stack locally with a single command, simplifying development and testing. Always use Testcontainers for integration tests. Default to PostgreSQL for the database unless specified otherwise. Do not use in-memory databases like H2,
+	  in memory wiremock etc. use test containers only unless explicity asked to do otherwise
+    </description>
+    <instruction priority="critical">
+        **Mandatory PostgreSQL and DockerImageName Usage**:
+        1. When defining a `PostgreSQLContainer`, it **must** be exposed as a bean with `@ServiceConnection`. The container definition must match the following pattern, including port bindings:
+           ```java
+           static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(DockerImageName.POSTGRES.image)
+                   .withUsername(TestAppConstants.PG_TEST_ADMIN_USER)
+                   .withPassword(TestAppConstants.PG_TEST_ADMIN_PWD)
+                   .withDatabaseName(TestAppConstants.PG_TEST_ADMIN_DB)
+                   .withNetwork(NETWORK)
+                   .withNetworkAliases("postgres")
+                   .withInitScript("db/init-schemas.sql")
+                   .withExposedPorts(5432)
+                   .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig()
+                       .withPortBindings(
+                           new PortBinding(Ports.Binding.bindPort(5432), new ExposedPort(5432))));
+
+           @ServiceConnection
+           @Bean("postgres")
+           public PostgreSQLContainer<?> postgres() {
+               return postgres;
+           }
+           ```
+        2. All Docker image strings used to instantiate a container **must** be referenced from the `DockerImageName` enum (e.g., `DockerImageName.POSTGRES.image`). Hardcoding image strings is forbidden.
+    </instruction>
+    <example>
+      <name>Docker Image Definitions</name>
+      <description>An enum can be used to centralize all Docker image versions.</description>
+      <code>
+        <![CDATA[
+public enum DockerImageName {
+
+    POSTGRES("postgres:16-alpine"),
+    MINIO("minio/minio:RELEASE.2024-08-29T01-40-52Z"),
+    PGADMIN("dpage/pgadmin4:2024-12-09-2"),
+    KAFKA("confluentinc/cp-kafka:7.6.1"),
+    KAFKA_UI("provectuslabs/kafka-ui:v0.7.2"),
+    WIREMOCK("wiremock/wiremock:3.10.0-1");
+
+    public final String image;
+
+    private DockerImageName(String image) {
+        this.image = image;
+    }
+}
+        ]]>
+      </code>
+    </example>
+    <example>
+      <name>Testcontainers Configuration</name>
+      <description>A `@TestConfiguration` class defines beans for each container, wiring them together and exposing necessary properties to the application.</description>
+      <code>
+        <![CDATA[
+@TestConfiguration(proxyBeanMethods = false)
+class ContainersConfig {
+
+    private static final Network NETWORK = Network.newNetwork();
+    private static final String KAFKA_ALIAS = "kafka-broker";
+    private static final int JMX_PORT = 9997;
+    private static final int BROKER_PORT = 9092;
+
+    
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(DockerImageName.POSTGRES.image)
+            .withUsername(TestAppConstants.PG_TEST_ADMIN_USER)
+            .withPassword(TestAppConstants.PG_TEST_ADMIN_PWD)
+            .withDatabaseName(TestAppConstants.PG_TEST_ADMIN_DB)
+            .withNetwork(NETWORK)
+            .withNetworkAliases("postgres")
+            .withInitScript("db/init-schemas.sql")
+            .withExposedPorts(5432) // Add this line
+            .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig()
+                .withPortBindings(
+                    new PortBinding(Ports.Binding.bindPort(5432), new ExposedPort(5432)))); 
+
+    
+    static WireMockContainer wiremock = new WireMockContainer(DockerImageName.WIREMOCK.image)
+            .withMappingFromResource("http-stubs", "wiremock/http-stubs.json");
+
+    
+    static GenericContainer<?> minioContainer = new GenericContainer<>(DockerImageName.MINIO.image)
+            .withEnv("MINIO_ROOT_USER", MINIO_ROOT_USER)
+            .withEnv("MINIO_ROOT_PASSWORD", MINIO_ROOT_PASSWORD)
+            .withExposedPorts(9000, 9001)
+            .withCommand("server", "/data", "--console-address", ":9001");
+
+    
+    static KafkaContainer kafkaContainer = new KafkaContainer(
+            DockerImageName.parse("confluentinc/cp-kafka:7.6.1"))
+            .withExposedPorts(9092, 9093)
+            .withNetworkAliases(KAFKA_ALIAS)
+            .withKraft()
+            .withNetwork(NETWORK);
+
+    @ServiceConnection
+    @Bean("postgres")
+    public PostgreSQLContainer<?> postgres() {
+        return postgres;
+    }
+
+    @Bean("wiremock")
+    public WireMockContainer wiremockContainer(DynamicPropertyRegistry propertyRegistry, Environment environment) {
+        return wiremockContainer;
+    }
+
+    @Bean(name = "minio")
+    public GenericContainer<?> minioContainer(DynamicPropertyRegistry propertyRegistry, Environment environment) {
+        containerProperties();
+        return minioContainer;
+    }
+
+    @Bean
+    @DependsOn("postgres")
+    public GenericContainer<?> pgAdmin() {
+        GenericContainer<?> pgadmin = new GenericContainer<>(DockerImageName.PGADMIN.image)
+                .withEnv("PGADMIN_DEFAULT_EMAIL", "pgadmin@admin.com")
+                .withEnv("PGADMIN_DEFAULT_PASSWORD", "postgres")
+                .withEnv("PGADMIN_LISTEN_PORT", "80")
+                .withEnv("PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED", "False")
+                .withCreateContainerCmdModifier(cmd -> cmd.withHostConfig(
+                        new HostConfig().withMounts(List.of(new Mount()
+                                .withSource("src/test/resources/db/servers.json")
+                                .withTarget("/pgadmin4/servers.json")))))
+                .withExposedPorts(80)
+                .withNetwork(NETWORK)
+                .withNetworkAliases("pgadmin");
+        return pgadmin;
+    }
+
+    @ServiceConnection
+	@Bean
+    public KafkaContainer kafkaContainer() {
+        kafkaContainer.start();
+        System.setProperty("KAFKA_BOOTSTRAP_SERVERS", kafkaContainer.getBootstrapServers());
+        return kafkaContainer;
+    }
+
+    @Bean
+    public GenericContainer<?> kafkaUIContainer() {
+        GenericContainer<?> kafkaUIContainer = new GenericContainer<>(DockerImageName.KAFKA_UI.image)
+                .withExposedPorts(8080)
+                .withNetwork(NETWORK)
+                .withEnv("KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS", kafkaAlias + ":" + "9092");
+        kafkaUIContainer.start();
+        return kafkaUIContainer;
+    }
+
+    @Bean
+    public DynamicPropertyRegistrar containerProperties() {
+        return (properties) -> {
+            properties.add(TestAppConstants.PREFERENCE_BASE_URL, wiremockContainer::getBaseUrl);
+            properties.add(
+                    S3_ENDPOINT,
+                    () -> String.format("http://%s:%d", minioContainer.getHost(), minioContainer.getMappedPort(9000)));
+            properties.add(S3_ACCESS_KEY, () -> MINIO_ROOT_USER);
+            properties.add(S3_SECRET_KEY, () -> MINIO_ROOT_PASSWORD);
+        };
+    }
+
+    @Bean
+    public ApplicationRunner logContainerEndpoints(ApplicationContext applicationContext) {
+        return args -> {
+            log.info("--------------------------------------------------");
+            log.info("Minio UI accessible via http://{}:{}",
+                    minioContainer.getHost(),
+                    minioContainer.getMappedPort(9001));
+            log.info("Postgres accessible via jdbc url {}", postgres.getJdbcUrl());
+            log.info("Wiremock endpoint accessible via {}", wiremockContainer.getBaseUrl());
+
+            if (applicationContext.containsBean("pgAdminContainer")) {
+                GenericContainer<?> pgAdminContainer =
+                        (GenericContainer<?>) applicationContext.getBean("pgAdminContainer");
+                log.info(
+                        "Pgadmin UI accessible via http://{}:{}",
+                        pgAdminContainer.getHost(),
+                        pgAdminContainer.getFirstMappedPort());
+            }
+
+            if (applicationContext.containsBean("kafkaUIContainer")) {
+                GenericContainer<?> kafkaUIContainer =
+                        (GenericContainer<?>) applicationContext.getBean("kafkaUIContainer");
+                log.info(
+                        "Kafka UI accessible via http://{}:{}",
+                        kafkaUIContainer.getHost(),
+                        kafkaUIContainer.getMappedPort(8080));
+            }
+            log.info("--------------------------------------------------");
+        };
+    }
+}
+        ]]>
+      </code>
+    </example>
+    <example>
+      <name>Local Development Entry Point (TestApplication)</name>
+      <description>A main class in `src/test/java` that uses `SpringApplication.from().with()` to launch the main application with the test-only `ContainersConfig`. This is the recommended entry point for local development.</description>
+      <code>
+        <![CDATA[
+import com.mycompany.project.Application; // TODO: Adjust to your main application class
+import org.springframework.boot.SpringApplication;
+
+public class TestApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.from(Application::main)
+            .with(ContainersConfig.class)
+            .run(args);
+    }
+
+}
+        ]]>
+      </code>
+    </example>
+  </standalone_test_application>
+
+</test_environment_and_tools>
