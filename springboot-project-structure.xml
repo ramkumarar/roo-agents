@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project_structure>
+  <description>This is a Maven multi-module structure with two modules: service-root (implementation and CI tests) and service-root-env-tests (post-deployment tests). The project root folder must match the full service name, e.g., txb-cards-onboarding-service. Package structure MUST follow com/org/projectname/ where projectname is the artifactId converted to lowercase without hyphens.</description>
+  <modules>
+    <module>service-root</module>
+    <module>service-root-env-tests</module>
+  </modules>
+  <parent_pom>
+    <valid_guides/>
+  </parent_pom>
+  <folder_layout>
+    <example>
+      <![CDATA[
+project-root/
+├── pom.xml (parent POM)
+├── .mvn/
+│   ├── wrapper/
+│   ├── hooks/
+│   └── .gitkeep
+├── codeclimate.yml
+├── .gitignore
+├── lombok.config
+├── README.md
+├── service-root/
+│   ├── pom.xml (service POM)
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/
+│   │   │   │   └── com/org/projectname/ (projectname = artifactId in lowercase, no hyphens)
+│   │   │   │       ├── config/
+│   │   │   │       ├── constants/
+│   │   │   │       ├── shared/
+│   │   │   │       │   ├── exceptions/
+│   │   │   │       │   ├── models/
+│   │   │   │       │   └── utils/
+│   │   │   │       └── modules/
+│   │   │   │           └── {moduleName}/
+│   │   │   │               ├── api/
+│   │   │   │               │   ├── controllers/
+│   │   │   │               │   └── dtos/
+│   │   │   │               ├── clients/
+│   │   │   │               │   ├── config/
+│   │   │   │               │   └── interfaces/
+│   │   │   │               ├── config/
+│   │   │   │               ├── core/
+│   │   │   │               │   ├── entities/
+│   │   │   │               │   ├── exceptions/
+│   │   │   │               │   ├── enums/
+│   │   │   │               │   ├── mappers/
+│   │   │   │               │   ├── model/
+│   │   │   │               │   ├── repositories/
+│   │   │   │               │   └── services/
+│   │   │   │               ├── jobs/
+│   │   │   │               │     └── config/
+│   │   │   │               └── eventhandlers/
+│   │   │   │                     └── config/
+│   │   │   └── resources/
+│   │   │       ├── static/
+│   │   │       ├── META-INF/
+│   │   │       │   └── spring.factories
+│   │   │       └── application.properties
+│   │   └── test/
+│   │       ├── java/
+│   │       │   └── com/org/projectname/
+│   │       │       ├── architecture/
+│   │       │       ├── acceptance/
+│   │       │       ├── contract/
+│   │       │       ├── chaos/
+│   │       │       ├── base/
+│   │       │       ├── common/
+│   │       │       ├── performance/
+│   │       │       └── modules/
+│   │       │           ├── api/
+│   │       │           │   ├── controllers/
+│   │       │           │   └── dtos/
+│   │       │           ├── clients/
+│   │       │           │   ├── config/
+│   │       │           │   └── interfaces/
+│   │       │           ├── config/
+│   │       │           ├── data/
+│   │       │           │   ├── entities/
+│   │       │           │   ├── enums/
+│   │       │           │   ├── mappers/
+│   │       │           │   ├── model/
+│   │       │           │   └── repositories/
+│   │       │           └── services/
+│   │       └── resources/
+│   │           ├── application.properties
+│   │           ├── application-test.properties
+│   │           ├── karate/
+│   │           │   └── karate-config.js
+│   │           ├── k6/
+│   │           ├── logback-test.xml
+│   │           ├── wiremock/
+│   │           └── db/
+│   │               └── changelog/
+│   │                   ├── liquibase.sql
+│   │                   └── master/
+│   │                       ├── db.changelog-master.xml
+│   │                       └── releases/
+│   │                           └── v1.0.0/
+│   │                               ├── create-temp-table-21250225-v1.0.xml
+│   │                               └── insert-temp-data-20250225-v1.0.xml
+│   └── README.md
+└── service-root-env-tests/
+    ├── pom.xml (service env test POM)
+    ├── src/
+    │   └── test/
+    │       ├── java/
+    │       │   └── com/org/projectname/
+    │       │       ├── acceptance/
+    │       │       └── performance/
+    │       └── resources/
+    │           ├── application-test.properties
+    │           └── test-data/
+    └── README.md
+      ]]>
+    </example>
+  </folder_layout>
+
+  <coding_standards>
+    <package_naming>
+      <rule>Base package MUST be: com.{org}.{projectname}</rule>
+      <rule>projectname MUST be artifactId converted to lowercase with hyphens removed</rule>
+      <rule>Example: artifactId "payment-gateway-api" becomes package "paymentgatewayapi"</rule>
+      <rule>Main application class: {ProjectName}Application.java in base package</rule>
+    </package_naming>
+    
+    <configuration_files>
+      <rule>ALL configuration files MUST use .properties format</rule>
+      <rule>NO .yml or .yaml files allowed</rule>
+      <rule>Use: application.properties, application-test.properties, application-{profile}.properties</rule>
+    </configuration_files>
+    
+    <dto_standards>
+      <rule>ALL DTO classes MUST be Java records</rule>
+      <rule>NO @Data, @Getter, @Setter annotations</rule>
+      <rule>Place validation annotations on record parameters</rule>
+      <rule>Location: modules/api/dtos/ package</rule>
+    </dto_standards>
+    
+    <package_structure>
+      <rule>Root level packages: config/, constants/, shared/, modules/, jobs/, eventhandlers/</rule>
+      <rule>Shared packages: shared/exceptions/, shared/models/, shared/utils/</rule>
+      <rule>Global exception handling: config/ApiExceptionHandler.java for REST API error handling</rule>
+      <rule>Modules packages: modules/{moduleName}/api/controllers/, modules/{moduleName}/api/dtos/, modules/{moduleName}/clients/config/, modules/{moduleName}/clients/interfaces/, modules/{moduleName}/config/, modules/{moduleName}/data/, modules/{moduleName}/services/</rule>
+      <rule>Data packages: modules/{moduleName}/data/entities/, modules/{moduleName}/data/enums/, modules/{moduleName}/data/mappers/, modules/{moduleName}/data/model/, modules/{moduleName}/data/repositories/</rule>
+      <rule>Clients packages: modules/{moduleName}/clients/config/, modules/{moduleName}/clients/interfaces/ - NO service implementations under clients/</rule>
+      <rule>Test packages: architecture/, acceptance/, contract/, chaos/, base/, common/, performance/, modules/{moduleName}/</rule>
+      <rule>Unit test modules structure: modules/{moduleName}/api/controllers/, modules/{moduleName}/api/dtos/, modules/{moduleName}/clients/interfaces/, modules/{moduleName}/config/, modules/{moduleName}/data/entities/, modules/{moduleName}/data/enums/, modules/{moduleName}/data/mappers/, modules/{moduleName}/data/model/, modules/{moduleName}/data/repositories/, modules/{moduleName}/services/</rule>
+    </package_structure>
+    
+    <test_folder_purposes>
+      <rule>architecture/ - ArchUnit tests for validating architectural constraints and package dependencies</rule>
+      <rule>acceptance/ - End-to-end integration tests that validate complete user journeys</rule>
+      <rule>contract/ - Contract tests using Pact or Spring Cloud Contract for API compatibility</rule>
+      <rule>chaos/ - Chaos engineering tests for resilience and fault tolerance validation</rule>
+      <rule>base/ - Base test classes, abstract test classes, and test configuration</rule>
+      <rule>common/ - Common test utilities, test data builders, and shared test helpers</rule>
+      <rule>performance/ - Performance and load tests using JMeter, Gatling, or similar tools</rule>
+      <rule>modules/ - Unit and integration tests organized by module structure</rule>
+      <rule>k6/ (in test/resources) - K6 performance test scripts for load testing and performance validation</rule>
+      <rule>ALL test folders MUST be created by default with .gitkeep files to preserve folder structure</rule>
+    </test_folder_purposes>
+    
+    <http_client_standards>
+      <rule>MUST use Spring RestClient for all outbound HTTP calls - NO RestTemplate</rule>
+      <rule>MUST use either JDK HttpClient or Apache HttpClient as underlying implementation</rule>
+      <rule>MUST use @HttpExchange interfaces for declarative HTTP clients</rule>
+      <rule>MUST place HTTP clients in modules/clients/ package structure</rule>
+      <rule>HTTP client interfaces go in modules/clients/interfaces/ - NO service implementations under clients/</rule>
+      <rule>RestClient configuration goes in modules/clients/config/</rule>
+      <rule>Business services use HTTP client interfaces via dependency injection</rule>
+      <rule>MUST use @RestClientTest for testing HTTP clients</rule>
+    </http_client_standards>
+  </coding_standards>
+</project_structure>
